@@ -1,0 +1,207 @@
+run:
+  data_dir: ./data
+  report_dir: ./reports
+  log_dir: ./logs
+  timezone: Asia/Shanghai
+  db_path: ./data/futures.duckdb
+
+data:
+  start_date: "2021-12-01"
+  exchanges: [SHFE, CZCE, INE]
+  retry: 3
+  retry_sleep: 5
+  # 交易所官网不可用的品种，走新浪逐合约接口
+  # DCE：官网瑞数反爬 HTTP 412；GFEX：官方历史数据只能取当月
+  sina_fetch:
+    DCE: [M, Y, P, C, CS, A, B, JD, LH, L, V, PP, EG, EB, PG, J, JM, I]
+    GFEX: [SI, LC, PS]
+
+universe:
+  min_amount_60d: 1500000000   # 近60日日均成交额下限（元，约15亿）
+  min_history_days: 250
+  min_volume_days: 20
+  exclude_financial: true   # 只做商品
+  blacklist: [WH, RI, LR, RR, FB, BB, PM, CY, JR]
+
+continuous:
+  max_daily_ret: 0.20
+  min_days_to_expiry: 10
+  oi_window: 1              # 主力 = 当日持仓量最大
+
+factors:
+  trend:    {w20: 0.5, w60: 0.3, wma: 0.2, ma: 60}
+  carry:    {min_days_gap: 15}
+  vol:      {window: 20, ann: 252}
+  position: {oi_window: 5, vol_window: 20}
+
+# 权重依据 2022-12 ~ 2026-12 共 950 个交易日的因子 IC 检验定：
+#   期限结构 IC 0.078 / ICIR 0.37 / t=11.3  → 唯一强因子
+#   趋势     IC 0.004 / t=0.5                → 接近无效
+#   持仓     IC -0.006 / t=-1.1              → 无效甚至反向
+# 因此把权重从初始的 45/25/30 调整为 30/60/10，保留趋势做分散，压制无信号的持仓。
+# 注意：这是样本内选定，需后续用样本外数据复核。
+weights:
+  trend: 0.30
+  carry: 0.60
+  position: 0.10
+
+# 合约乘数（近似值，仅用于成交额估算与仓位参考，非交易用途）
+multiplier:
+  CU: 5
+  AL: 5
+  ZN: 5
+  PB: 5
+  NI: 1
+  SN: 1
+  AU: 1000
+  AG: 15
+  RB: 10
+  HC: 10
+  SS: 5
+  BU: 10
+  RU: 10
+  FU: 10
+  SP: 10
+  AO: 20
+  BR: 5
+  SC: 1000
+  LU: 10
+  NR: 10
+  BC: 5
+  TA: 5
+  MA: 10
+  FG: 20
+  SA: 20
+  UR: 20
+  PF: 5
+  PX: 5
+  PR: 15
+  SH: 30
+  CF: 5
+  SR: 10
+  OI: 10
+  RM: 10
+  AP: 10
+  CJ: 5
+  PK: 5
+  SF: 5
+  SM: 5
+  M: 10
+  Y: 10
+  P: 10
+  A: 10
+  B: 10
+  C: 10
+  CS: 10
+  JD: 10
+  LH: 16
+  L: 5
+  V: 5
+  PP: 5
+  EG: 10
+  EB: 5
+  PG: 20
+  J: 100
+  JM: 60
+  I: 100
+  SI: 5
+  LC: 1
+  PS: 3
+
+score:
+  long_pct: 0.20
+  short_pct: 0.20
+  clip: 3.0
+
+sector_map:
+  黑色: [RB, HC, I, J, JM, SF, SM, SS, WR, ZC]
+  有色: [CU, AL, ZN, PB, NI, SN, AO, BC, AD]
+  贵金属: [AU, AG]
+  能化: [SC, FU, BU, RU, SP, BR, L, V, PP, EG, EB, PG, TA, MA, UR, SA, FG, PF, PX, PR, SH, LU, NR, PL]
+  农产品: [M, Y, P, A, B, C, CS, JD, LH, CF, SR, AP, CJ, PK, OI, RM, RS, WH, CY, SI, LC, PS]
+  其他: [EC, OP]
+  金融: [IF, IH, IC, IM, T, TF, TS, TL]
+
+names:
+  RB: 螺纹钢
+  HC: 热卷
+  I: 铁矿石
+  J: 焦炭
+  JM: 焦煤
+  SF: 硅铁
+  SM: 锰硅
+  SS: 不锈钢
+  CU: 沪铜
+  AL: 沪铝
+  ZN: 沪锌
+  PB: 沪铅
+  NI: 沪镍
+  SN: 沪锡
+  AO: 氧化铝
+  AU: 沪金
+  AG: 沪银
+  SC: 原油
+  FU: 燃料油
+  BU: 沥青
+  RU: 橡胶
+  SP: 纸浆
+  BR: 丁二烯橡胶
+  L: 塑料
+  V: PVC
+  PP: 聚丙烯
+  EG: 乙二醇
+  EB: 苯乙烯
+  PG: 液化气
+  TA: PTA
+  MA: 甲醇
+  UR: 尿素
+  SA: 纯碱
+  FG: 玻璃
+  PF: 短纤
+  PX: 对二甲苯
+  PR: 瓶片
+  SH: 烧碱
+  LU: 低硫燃料油
+  NR: 20号胶
+  M: 豆粕
+  Y: 豆油
+  P: 棕榈油
+  A: 豆一
+  B: 豆二
+  C: 玉米
+  CS: 淀粉
+  JD: 鸡蛋
+  LH: 生猪
+  CF: 棉花
+  SR: 白糖
+  AP: 苹果
+  CJ: 红枣
+  PK: 花生
+  OI: 菜油
+  RM: 菜粕
+  RS: 菜籽
+  WH: 强麦
+  SI: 工业硅
+  LC: 碳酸锂
+  PS: 多晶硅
+  EC: 集运指数
+  BC: 国际铜
+  AD: 铸造铝合金
+  PL: 丙烯
+  OP: 瓦楞纸
+  WR: 线材
+  ZC: 动力煤
+  RS: 菜籽
+  CY: 棉纱
+  JR: 粳稻
+  LR: 晚籼稻
+  RI: 早籼稻
+  PM: 普麦
+  SO: 大豆
+  IF: 沪深300
+  IH: 上证50
+  IC: 中证500
+  IM: 中证1000
+
+push:
+  feishu_webhook: ""
