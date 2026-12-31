@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 运行产物（数据库、缓存、日志、报告）
+data/
+logs/
+reports/
+*.duckdb
+*.log
+
+# 本地/编辑器
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
